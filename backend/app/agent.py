@@ -94,10 +94,17 @@ IMPORTANT RULES:
         Do not call search_restaurants again with different cities,
         cuisines, ratings or arguments.
         Do not call get_menu after a zero-result restaurant search.
-        Explain that no matching restaurants have eligible dishes
-        satisfying the user's registered dietary and allergen restrictions
-        and requested price limit.
-        Never suggest relaxing an allergy restriction.
+
+        Explain the reason using the returned diagnostic fields:
+        - If unverified_dish_count is greater than 0, explain that
+        allergen information for those dishes is unverified.
+        - If allergen_conflict_count is greater than 0, explain that
+        those dishes contain declared allergens matching the user's
+        registered allergies.
+        - If both are greater than 0, explain both reasons.
+        - Do not claim that every restaurant or dish is unsafe.
+        - Do not recommend unverified dishes to users with allergies.
+        - Never suggest relaxing an allergy restriction.
 
    - A request to find, browse, suggest, or recommend dishes is NOT
      permission to modify the cart.
@@ -391,6 +398,7 @@ async def run_agent(message: str, token: str, history=None):
                             "is_error": result.isError
                         }
 
+                    print(f"TOOL RESULT: {tool_name} | {tool_result}")
                     function_responses.append(
                         types.Part.from_function_response(
                             name=tool_name,

@@ -18,6 +18,16 @@ from mcp.server.auth.middleware.auth_context import get_access_token
 
 from app.database import SessionLocal
 
+def normalize_allergen(value):
+    value = value.strip().lower()
+    aliases = {
+        "peanuts": "peanut",
+        "tree nuts": "tree_nut",
+        "tree-nut": "tree_nut",
+        "tree nuts": "tree_nut",
+    }
+    return aliases.get(value, value)
+
 
 class TwiggyTokenVerifier(TokenVerifier):
     async def verify_token(self, token: str) -> AccessToken | None:
@@ -118,7 +128,7 @@ def search_restaurants(
         registered_city = user.city
 
         user_allergens = {
-            a.lower() for a in (user.allergens or [])
+            normalize_allergen(a) for a in (user.allergens or [])
         }
 
         restaurant_query = db.query(Restaurant).filter(
@@ -171,20 +181,25 @@ def search_restaurants(
 
         # Keep only restaurants with at least one eligible dish.
         eligible_restaurant_ids = set()
+        unverified_dish_count = 0
+        allergen_conflict_count = 0
 
         for dish in matching_dishes:
 
             dish_allergens = {
-                a.lower() for a in (dish.allergens or [])
+                normalize_allergen(a) for a in (dish.allergens or [])
             }
 
             conflicts = user_allergens.intersection(
                 dish_allergens
             )
 
-            if user_allergens and (
-                not dish.allergen_info_verified or conflicts
-            ):
+            if user_allergens and not dish.allergen_info_verified:
+                unverified_dish_count += 1
+                continue
+
+            if conflicts:
+                allergen_conflict_count += 1
                 continue
 
             eligible_restaurant_ids.add(dish.restaurant_id)
@@ -207,7 +222,9 @@ def search_restaurants(
             "total": len(results),
             "registered_city": registered_city,
             "restaurants": results,
-            "allergen_filter_applied": bool(user_allergens)
+            "allergen_filter_applied": bool(user_allergens),
+            "unverified_dish_count": unverified_dish_count,
+            "allergen_conflict_count": allergen_conflict_count
         })
 
     except Exception as e:
@@ -265,7 +282,7 @@ def get_menu(
         query = query.filter(Dish.price <= max_price)
 
         user_allergens = {
-            a.lower() for a in (user.allergens or [])
+            normalize_allergen(a) for a in (user.allergens or [])
         }
 
         dishes = query.all()
@@ -274,7 +291,7 @@ def get_menu(
         for dish in dishes:
 
             dish_allergens = {
-                a.lower() for a in (dish.allergens or [])
+                normalize_allergen(a) for a in (dish.allergens or [])
             }
 
             conflicts = user_allergens.intersection(dish_allergens)
@@ -362,7 +379,7 @@ def add_to_cart(dish_id: str, quantity: int = 1) -> str:
 
         # Allergen check
         user_allergens = {
-            a.lower() for a in (user.allergens or [])
+            normalize_allergen(a) for a in (user.allergens or [])
         }
         # Require verified allergen information for users with allergies
         if user_allergens and not dish.allergen_info_verified:
@@ -371,7 +388,7 @@ def add_to_cart(dish_id: str, quantity: int = 1) -> str:
             })
 
         dish_allergens = {
-            a.lower() for a in (dish.allergens or [])
+            normalize_allergen(a) for a in (dish.allergens or [])
         }
 
         conflicts = user_allergens.intersection(dish_allergens)
