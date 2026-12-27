@@ -22,7 +22,7 @@ if not GEMINI_API_KEY:
     raise ValueError("GEMINI_API_KEY not found in backend/.env")
 
 GEMINI_MODEL = "gemini-3.5-flash-lite"
-MCP_URL = "http://127.0.0.1:8001/mcp"
+MCP_URL = os.getenv("MCP_URL", "http://127.0.0.1:8001/mcp")
 
 gemini = genai.Client(api_key=GEMINI_API_KEY)
 

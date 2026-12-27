@@ -1,31 +1,25 @@
-
 import json
 from pathlib import Path
+
+from sqlalchemy import select
 
 from .database import Base, engine, SessionLocal
 from .models import Restaurant, Dish
 
 
-# Project root: twiggy-genie/
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
 DATA_DIR = PROJECT_ROOT / "data" / "twiggy_genie_v1"
 
 
 def load_json(filename):
     file_path = DATA_DIR / filename
-
     if not file_path.exists():
-        raise FileNotFoundError(
-            f"Dataset file not found: {file_path}"
-        )
-
+        raise FileNotFoundError(f"Missing file: {file_path}")
     with open(file_path, "r", encoding="utf-8") as file:
         return json.load(file)
 
 
 def seed_database():
-
     restaurants_data = load_json("restaurants.json")
     dishes_data = load_json("dishes.json")
 
@@ -37,33 +31,41 @@ def seed_database():
     db = SessionLocal()
 
     try:
-        for item in restaurants_data:
-            existing = db.get(Restaurant, item["id"])
+        existing_restaurant_ids = set(
+            db.scalars(select(Restaurant.id)).all()
+        )
 
-            if existing is None:
-                db.add(Restaurant(**item))
+        new_restaurants = [
+            Restaurant(**item)
+            for item in restaurants_data
+            if item["id"] not in existing_restaurant_ids
+        ]
 
+        db.add_all(new_restaurants)
         db.flush()
 
-        for item in dishes_data:
-            existing = db.get(Dish, item["id"])
+        print(f"Added {len(new_restaurants)} restaurants")
 
-            if existing is None:
-                db.add(Dish(**item))
+        existing_dish_ids = set(
+            db.scalars(select(Dish.id)).all()
+        )
 
+        new_dishes = [
+            Dish(**item)
+            for item in dishes_data
+            if item["id"] not in existing_dish_ids
+        ]
+
+        db.add_all(new_dishes)
         db.commit()
 
-        restaurant_count = db.query(Restaurant).count()
-        dish_count = db.query(Dish).count()
-
         print("\nDatabase seeding completed!")
-        print(f"Restaurants in database: {restaurant_count}")
-        print(f"Dishes in database: {dish_count}")
+        print(f"Restaurants in database: {db.query(Restaurant).count()}")
+        print(f"Dishes in database: {db.query(Dish).count()}")
 
     except Exception:
         db.rollback()
         raise
-
     finally:
         db.close()
 

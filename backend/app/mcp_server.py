@@ -3,6 +3,7 @@ import json
 import hashlib
 import uuid
 import secrets
+import os
 from datetime import datetime, timezone, timedelta
 
 from app.models import (
@@ -49,11 +50,11 @@ class TwiggyTokenVerifier(TokenVerifier):
 # Create the MCP server with bearer authentication
 mcp = FastMCP(
     "Twiggy Genie",
-    host="127.0.0.1",
-    port=8001,
+    host="0.0.0.0",
+    port=int(os.getenv("PORT", "8001")),
     token_verifier=TwiggyTokenVerifier(),
     auth=AuthSettings(
-        issuer_url="http://127.0.0.1:8000",
+        issuer_url=os.getenv("AUTH_ISSUER_URL", "http://127.0.0.1:8000"),
         resource_server_url=None,
         required_scopes=["twiggy"]
     )
