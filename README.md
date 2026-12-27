@@ -35,3 +35,17 @@ Twiggy Genie helps users discover restaurants, explore menus, manage carts, and 
                        |
               Restaurants & Dishes
                   Seed Dataset
+
+## 📸 Application Screenshots
+
+### Restaurant Discovery
+
+Explore restaurants, browse cuisines, and discover food options based on your preferences.
+
+![Twiggy Genie Restaurant Discovery](screenshots/twiggy-genie-discover.jpg)
+
+### User Onboarding
+
+Set your food preference, allergen restrictions, city, and order budget to personalize your experience.
+
+![Twiggy Genie Onboarding](screenshots/twiggy-genie-onboarding.jpg)
